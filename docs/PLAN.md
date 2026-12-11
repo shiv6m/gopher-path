@@ -1,0 +1,36 @@
+# Roadmap
+
+Goal: real users from every Twin Cities college before fall 2027 registration opens.
+
+## Week 1–2: Data ✅ started
+- [x] Course page parser (tested on a real catalog page)
+- [x] Prereq parser: AND-of-OR groups, subject carry-over ("CSCI 2011 or 2033"), drops "or instructor consent"
+- [x] Postgres schema: courses, prereqs, colleges, programs
+- [x] Loader, tools, FastAPI, MCP server (tested end to end)
+- [ ] Run the full crawl (~14k courses) and spot-check 50 random courses by hand
+- [ ] Measure the prereq parser: % of courses with prereq text that parse into at least one group
+- [ ] Programs crawler: majors and minors for every college → `programs.requirements`
+
+## Week 3–4: Agent
+- [ ] Embeddings for course descriptions in pgvector, plus hybrid search (keyword + vector)
+- [ ] Chat agent with tool calling over `tools.py`
+- [ ] Model routing: small model for lookups, larger model for planning
+- [ ] Every answer cites `catalog_url`
+
+## Week 5: Degree audit
+- [ ] Upload an APAS PDF → parse completed courses and remaining requirements
+- [ ] Never store the PDF; keep only the parsed course list, and only if the user opts in
+
+## Week 6: Web UI (Next.js + Tailwind + shadcn)
+- [ ] Chat page
+- [ ] Drag-and-drop semester planner that calls `/plans/check` live
+- [ ] Shareable plan links
+
+## Week 7: Evals
+- [ ] 50+ real advising questions across colleges with known answers
+- [ ] CI runs evals on every PR; track accuracy over time
+
+## Week 8: Launch
+- [ ] Beta with ~20 students from different colleges
+- [ ] r/uofm, club Discords, college advising newsletters
+- [ ] Usage analytics: weekly active users, plans created, questions asked
