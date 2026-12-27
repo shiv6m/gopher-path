@@ -82,6 +82,7 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
       * a trailing '; or instructor consent' style clause is dropped
       * a clause after '; or' is an alternative to everything before it:
         "A, B; or C" becomes (A or C) and (B or C)
+      * repeated groups, and groups that contain another group, are dropped
       * a leading bare number ("2041 or 2021") takes default_subject, which is
         the course's own subject: catalog pages often omit it
     """
@@ -108,7 +109,7 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
             continue
         clause_groups, last_subject = _and_groups(clause, last_subject)
         groups += clause_groups
-    return groups
+    return _drop_redundant(groups)
 
 
 def _split_top(text: str, seps: tuple[str, ...]) -> list[str]:
@@ -148,6 +149,18 @@ def _and_groups(text: str, last_subject: str | None) -> tuple[list[list[str]], s
 def _either(a: list[list[str]], b: list[list[str]]) -> list[list[str]]:
     """a OR b, both AND-of-OR, distributed back into AND-of-OR form."""
     return [list(dict.fromkeys(ga + gb)) for ga in a for gb in b]
+
+
+def _drop_redundant(groups: list[list[str]]) -> list[list[str]]:
+    """Drop repeated groups and any group that contains another one:
+    needing A, and (A or B), is just needing A."""
+    kept: list[list[str]] = []
+    for i, g in enumerate(groups):
+        others = groups[:i] + groups[i + 1 :]
+        if any(set(o) < set(g) for o in others) or any(set(k) == set(g) for k in kept):
+            continue
+        kept.append(g)
+    return kept
 
 
 def all_codes(groups: list[list[str]]) -> set[str]:

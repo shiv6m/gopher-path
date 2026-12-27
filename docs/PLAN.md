@@ -15,6 +15,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] Course levels ("any 3000-level CSCI course") are not parsed as course codes
   - [x] Square brackets group alternatives like parentheses ("[CSCI 2011 or MATH 2283], CSCI 2041")
   - [x] A clause after "; or" is an alternative to everything before it ("A, B; or C")
+  - [x] Repeated groups and groups that contain another group are dropped
 - [ ] Programs crawler: majors and minors for every college → `programs.requirements`
 
 ## Week 3–4: Agent
