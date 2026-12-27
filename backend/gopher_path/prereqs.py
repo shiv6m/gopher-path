@@ -80,6 +80,8 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
       * ' or ' / '/' inside a group are alternatives
       * parentheses and square brackets keep their contents in one group
       * a trailing '; or instructor consent' style clause is dropped
+      * a clause after '; or' is an alternative to everything before it:
+        "A, B; or C" becomes (A or C) and (B or C)
       * a leading bare number ("2041 or 2021") takes default_subject, which is
         the course's own subject: catalog pages often omit it
     """
@@ -94,46 +96,58 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
         flags=re.IGNORECASE,
     )
 
-    # Split on top-level AND separators (ignore separators inside parentheses).
-    groups_raw: list[str] = []
-    depth, buf = 0, []
-    i = 0
+    groups: list[list[str]] = []
+    last_subject = default_subject.upper() if default_subject else None
+    for clause in _split_top(text, (";",)):
+        alternative = re.match(r"\s*or\s+(.*)", clause, re.IGNORECASE | re.DOTALL)
+        if alternative and groups:
+            alt, last_subject = _and_groups(alternative.group(1), last_subject)
+            # an alternative with no courses ("or junior standing") is dropped
+            if alt:
+                groups = _either(groups, alt)
+            continue
+        clause_groups, last_subject = _and_groups(clause, last_subject)
+        groups += clause_groups
+    return groups
+
+
+def _split_top(text: str, seps: tuple[str, ...]) -> list[str]:
+    """Split on separators outside parentheses and brackets (case-insensitive)."""
+    parts: list[str] = []
+    depth, start, i = 0, 0, 0
+    lower = text.lower()
     while i < len(text):
         ch = text[i]
         if ch in "([":
             depth += 1
         elif ch in ")]":
             depth = max(0, depth - 1)
-        if depth == 0 and (ch in ",;" or text[i : i + 5].lower() == " and "):
-            groups_raw.append("".join(buf))
-            buf = []
-            i += 5 if ch not in ",;" else 1
+        sep = next((s for s in seps if lower.startswith(s, i)), None) if depth == 0 else None
+        if sep:
+            parts.append(text[start:i])
+            i = start = i + len(sep)
             continue
-        buf.append(ch)
         i += 1
-    groups_raw.append("".join(buf))
+    parts.append(text[start:])
+    return parts
 
+
+def _and_groups(text: str, last_subject: str | None) -> tuple[list[list[str]], str | None]:
+    """AND-groups of one clause; each group's codes are its OR alternatives."""
     groups: list[list[str]] = []
-    last_subject = default_subject.upper() if default_subject else None
-    for raw in groups_raw:
+    for raw in _split_top(text, (",", ";", " and ")):
         raw = raw.strip(" ()[]")
         if not raw:
             continue
         codes, last_subject = _codes_in(raw, last_subject)
-        if not codes:
-            continue
-        # "or" alternatives within the group; dedupe, keep order
-        seen: list[str] = []
-        for c in codes:
-            if c not in seen:
-                seen.append(c)
-        # A group of bare alternatives that was really "or"-joined at top level
-        # (e.g. "CSCI 1133 or CSCI 1103") is already one group here.
-        groups.append(seen)
+        if codes:
+            groups.append(list(dict.fromkeys(codes)))
+    return groups, last_subject
 
-    # Merge groups that are joined by a top-level "or": "A, B; or C" is rare,
-    # so we only handle the common "X or Y" which never got split.
-    return groups
+
+def _either(a: list[list[str]], b: list[list[str]]) -> list[list[str]]:
+    """a OR b, both AND-of-OR, distributed back into AND-of-OR form."""
+    return [list(dict.fromkeys(ga + gb)) for ga in a for gb in b]
 
 
 def all_codes(groups: list[list[str]]) -> set[str]:
