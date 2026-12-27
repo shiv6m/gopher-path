@@ -22,6 +22,14 @@ def test_parse_prereqs(text, expected):
     assert parse_prereqs(text) == expected
 
 
+def test_bare_numbers_take_default_subject():
+    assert parse_prereqs("2041 or 2021, MATH 1272", "csci") == [
+        ["CSCI 2041", "CSCI 2021"],
+        ["MATH 1272"],
+    ]
+    assert parse_prereqs("2041") == []
+
+
 def test_extract_prereq_text():
     d = "Intro to systems. Prereq: CSCI 2021, CSCI 2041."
     assert extract_prereq_text(d) == "CSCI 2021, CSCI 2041"

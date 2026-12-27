@@ -118,5 +118,5 @@ def parse_course_page(html: str, url: str | None = None) -> dict[str, Any] | Non
 
     if not course.get("prereq_text"):
         course["prereq_text"] = extract_prereq_text(course.get("description"))
-    course["prereq_groups"] = parse_prereqs(course.get("prereq_text"))
+    course["prereq_groups"] = parse_prereqs(course.get("prereq_text"), course["subject"])
     return course

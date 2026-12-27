@@ -70,7 +70,7 @@ def _codes_in(chunk: str, last_subject: str | None) -> tuple[list[str], str | No
     return codes, new_last
 
 
-def parse_prereqs(text: str | None) -> list[list[str]]:
+def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[list[str]]:
     """Parse prereq prose into AND-of-OR groups of course codes.
 
     Rules (simple on purpose):
@@ -78,6 +78,8 @@ def parse_prereqs(text: str | None) -> list[list[str]]:
       * ' or ' / '/' inside a group are alternatives
       * parentheses keep their contents in one group
       * a trailing '; or instructor consent' style clause is dropped
+      * a leading bare number ("2041 or 2021") takes default_subject, which is
+        the course's own subject: catalog pages often omit it
     """
     if not text:
         return []
@@ -110,7 +112,7 @@ def parse_prereqs(text: str | None) -> list[list[str]]:
     groups_raw.append("".join(buf))
 
     groups: list[list[str]] = []
-    last_subject: str | None = None
+    last_subject = default_subject.upper() if default_subject else None
     for raw in groups_raw:
         raw = raw.strip(" ()")
         if not raw:

@@ -42,3 +42,12 @@ def test_prereq_pulled_from_description():
 
 def test_non_course_page_returns_none():
     assert parse_course_page("<h2>Programs</h2>") is None
+
+
+def test_bare_prereq_numbers_use_course_subject():
+    html = """
+    <h2>CSCI 4061 - Introduction to Operating Systems (4 Cr.)</h2>
+    <h3>Prerequisites</h3><div>2021 or EE 2361, CSCI 2041</div>
+    """
+    c = parse_course_page(html)
+    assert c["prereq_groups"] == [["CSCI 2021", "EE 2361"], ["CSCI 2041"]]

@@ -11,6 +11,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `python -m gopher_path.scraper.report --sample 50` writes the spot-check checklist
 - [ ] Measure the prereq parser: % of courses with prereq text that parse into at least one group
   - [x] `python -m gopher_path.scraper.report` prints coverage and unparsed examples; run it after the full crawl
+  - [x] Bare leading numbers ("2021 or EE 2361") default to the course's own subject
 - [ ] Programs crawler: majors and minors for every college → `programs.requirements`
 
 ## Week 3–4: Agent
