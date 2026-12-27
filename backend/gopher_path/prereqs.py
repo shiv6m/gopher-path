@@ -78,7 +78,7 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
     Rules (simple on purpose):
       * ';' and ',' and ' and ' separate AND-groups
       * ' or ' / '/' inside a group are alternatives
-      * parentheses keep their contents in one group
+      * parentheses and square brackets keep their contents in one group
       * a trailing '; or instructor consent' style clause is dropped
       * a leading bare number ("2041 or 2021") takes default_subject, which is
         the course's own subject: catalog pages often omit it
@@ -100,9 +100,9 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
     i = 0
     while i < len(text):
         ch = text[i]
-        if ch == "(":
+        if ch in "([":
             depth += 1
-        elif ch == ")":
+        elif ch in ")]":
             depth = max(0, depth - 1)
         if depth == 0 and (ch in ",;" or text[i : i + 5].lower() == " and "):
             groups_raw.append("".join(buf))
@@ -116,7 +116,7 @@ def parse_prereqs(text: str | None, default_subject: str | None = None) -> list[
     groups: list[list[str]] = []
     last_subject = default_subject.upper() if default_subject else None
     for raw in groups_raw:
-        raw = raw.strip(" ()")
+        raw = raw.strip(" ()[]")
         if not raw:
             continue
         codes, last_subject = _codes_in(raw, last_subject)

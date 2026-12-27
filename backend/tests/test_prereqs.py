@@ -10,6 +10,7 @@ from gopher_path.prereqs import extract_prereq_text, parse_prereqs
         ("CSCI 1133 or CSCI 1103", [["CSCI 1133", "CSCI 1103"]]),
         ("CSCI 2011 or 2033", [["CSCI 2011", "CSCI 2033"]]),
         ("(CSCI 2011 or MATH 2283), CSCI 2041", [["CSCI 2011", "MATH 2283"], ["CSCI 2041"]]),
+        ("[CSCI 2011 or MATH 2283], CSCI 2041", [["CSCI 2011", "MATH 2283"], ["CSCI 2041"]]),
         ("MATH 1271; MATH 1272", [["MATH 1271"], ["MATH 1272"]]),
         ("CSCI 2021 and CSCI 2041", [["CSCI 2021"], ["CSCI 2041"]]),
         ("CSCI 4041; or instructor consent", [["CSCI 4041"]]),
