@@ -2,12 +2,14 @@
 
 Usage:
     python -m gopher_path.scraper.report            # prereq parser coverage
+    python -m gopher_path.scraper.report --sample 50 > spot_check.md
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import random
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -33,13 +35,37 @@ def prereq_coverage(courses: Iterable[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def spot_check(courses: list[dict[str, Any]], n: int, seed: int | None = None) -> str:
+    """A markdown checklist of n random courses to compare against the catalog."""
+    picked = random.Random(seed).sample(courses, min(n, len(courses)))
+    lines = []
+    for c in sorted(picked, key=lambda c: c["code"]):
+        credits = c.get("credits_min")
+        if c.get("credits_max") not in (None, credits):
+            credits = f"{credits}-{c['credits_max']}"
+        lines += [
+            f"- [ ] [{c['code']} - {c.get('title')}]({c.get('catalog_url')})",
+            f"  - credits: {credits}; college: {c.get('college_code')}; "
+            f"offered: {c.get('typically_offered')}",
+            f"  - prereq text: {c.get('prereq_text')}",
+            f"  - parsed: {c.get('prereq_groups')}",
+        ]
+    return "\n".join(lines)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--file", type=Path, default=OUT_FILE, help="courses.jsonl to read")
     ap.add_argument("--show", type=int, default=20, help="how many unparsed examples to print")
+    ap.add_argument("--sample", type=int, help="print a spot-check list of N random courses instead")
+    ap.add_argument("--seed", type=int, help="random seed for --sample")
     args = ap.parse_args()
 
-    r = prereq_coverage(load_courses(args.file))
+    courses = load_courses(args.file)
+    if args.sample:
+        print(spot_check(courses, args.sample, args.seed))
+        return
+    r = prereq_coverage(courses)
     if r["coverage"] is None:
         print("no courses with prereq text")
         return

@@ -8,6 +8,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [x] Postgres schema: courses, prereqs, colleges, programs
 - [x] Loader, tools, FastAPI, MCP server (tested end to end)
 - [ ] Run the full crawl (~14k courses) and spot-check 50 random courses by hand
+  - [x] `python -m gopher_path.scraper.report --sample 50` writes the spot-check checklist
 - [ ] Measure the prereq parser: % of courses with prereq text that parse into at least one group
   - [x] `python -m gopher_path.scraper.report` prints coverage and unparsed examples; run it after the full crawl
 - [ ] Programs crawler: majors and minors for every college → `programs.requirements`
