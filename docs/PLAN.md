@@ -12,6 +12,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [ ] Measure the prereq parser: % of courses with prereq text that parse into at least one group
   - [x] `python -m gopher_path.scraper.report` prints coverage and unparsed examples; run it after the full crawl
   - [x] Bare leading numbers ("2021 or EE 2361") default to the course's own subject
+  - [x] Course levels ("any 3000-level CSCI course") are not parsed as course codes
 - [ ] Programs crawler: majors and minors for every college → `programs.requirements`
 
 ## Week 3–4: Agent

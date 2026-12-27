@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import re
 
+# "3000-level" names a course level, not a course
+NOT_LEVEL = r"(?![-\s]?(?i:level)\b)"
 # "CSCI 2041", "CSCI 2041W", "CSci 2041", "MATH 1271H"
-CODE_RE = re.compile(r"\b([A-Z][A-Za-z]{1,4})\s?(\d{4}[A-Z]?)\b")
+CODE_RE = re.compile(r"\b([A-Z][A-Za-z]{1,4})\s?(\d{4}[A-Z]?)\b" + NOT_LEVEL)
 # A bare number that inherits the previous subject: "CSCI 2011 or 2033"
-BARE_NUM_RE = re.compile(r"(?<![A-Za-z\d])(\d{4}[A-Z]?)\b")
+BARE_NUM_RE = re.compile(r"(?<![A-Za-z\d])(\d{4}[A-Z]?)\b" + NOT_LEVEL)
 
 PREREQ_LABEL_RE = re.compile(
     r"(?:^|[\s.;])(?:prereq(?:uisite)?s?|pre-?req)\s*[:.-]?\s*(.+)$",
