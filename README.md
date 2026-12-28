@@ -39,6 +39,7 @@ python -m gopher_path.scraper.crawl             # ~4 hours at 1 req/s, resumable
 
 # 4. Load into Postgres
 python -m gopher_path.db.load
+OPENAI_API_KEY=... python -m gopher_path.db.embed   # course embeddings, resumable
 
 # 5. Run the API → http://localhost:8000/docs
 uvicorn gopher_path.api.main:app --reload
