@@ -37,6 +37,13 @@ def get_prereqs(code: str) -> dict:
 
 
 @mcp.tool()
+def similar_courses(code: str, limit: int = 10) -> list[dict]:
+    """Courses with the most similar content to the given one, e.g. to find
+    an alternative when a course is full or not offered this term."""
+    return tools.similar_courses(code, limit=limit)
+
+
+@mcp.tool()
 def course_unlocks(code: str) -> list[str]:
     """Courses that list this course as a prerequisite."""
     return tools.unlocks(code)

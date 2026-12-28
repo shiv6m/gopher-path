@@ -21,6 +21,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 ## Week 3–4: Agent
 - [ ] Embeddings for course descriptions in pgvector, plus hybrid search (keyword + vector)
   - [x] `python -m gopher_path.db.embed` fills `courses.embedding` (OpenAI `text-embedding-3-small`, resumable)
+  - [x] `similar_courses(code)` nearest-neighbor lookup (tools, `/courses/{code}/similar`, MCP)
 - [ ] Chat agent with tool calling over `tools.py`
 - [ ] Model routing: small model for lookups, larger model for planning
 - [ ] Every answer cites `catalog_url`

@@ -33,6 +33,11 @@ def prereqs(code: str):
     return tools.get_prereqs(code)
 
 
+@app.get("/courses/{code}/similar")
+def similar(code: str, limit: int = 10):
+    return tools.similar_courses(code, limit=min(limit, 50))
+
+
 @app.get("/courses/{code}/unlocks")
 def unlocks(code: str):
     return tools.unlocks(code)

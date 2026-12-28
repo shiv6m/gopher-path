@@ -64,7 +64,7 @@ Add this to your Claude Desktop config (`claude_desktop_config.json`):
 }
 ```
 
-Tools: `search_courses`, `get_course`, `get_prereqs`, `course_unlocks`, `check_plan`.
+Tools: `search_courses`, `get_course`, `get_prereqs`, `similar_courses`, `course_unlocks`, `check_plan`.
 
 ## API
 
@@ -73,6 +73,7 @@ Tools: `search_courses`, `get_course`, `get_prereqs`, `course_unlocks`, `check_p
 | GET | `/courses/search?q=machine learning&subject=CSCI` | keyword search |
 | GET | `/courses/{code}` | one course |
 | GET | `/courses/{code}/prereqs` | prereq groups plus raw catalog text |
+| GET | `/courses/{code}/similar` | courses with the closest descriptions (needs embeddings) |
 | GET | `/courses/{code}/unlocks` | courses this one is a prereq for |
 | POST | `/plans/check` | validate a semester plan |
 

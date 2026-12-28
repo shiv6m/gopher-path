@@ -59,6 +59,20 @@ def search_courses(query: str, subject: str | None = None, lib_ed: str | None = 
         return _rows(cur)
 
 
+def similar_courses(code: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Courses whose embeddings are nearest this one's (cosine distance).
+    Empty if the course is unknown or hasn't been embedded yet."""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"SELECT {COURSE_COLS} FROM courses, "
+            "(SELECT embedding AS src FROM courses WHERE code = %(code)s AND embedding IS NOT NULL) s "
+            "WHERE code <> %(code)s AND embedding IS NOT NULL "
+            "ORDER BY embedding <=> src LIMIT %(limit)s",
+            {"code": normalize(code), "limit": limit},
+        )
+        return _rows(cur)
+
+
 def get_prereqs(code: str) -> dict[str, Any]:
     """Prereqs as AND-of-OR groups, plus the raw text to show users."""
     code = normalize(code)
