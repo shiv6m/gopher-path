@@ -17,7 +17,7 @@ mcp = MCPServer(
 
 @mcp.tool()
 def search_courses(query: str, subject: str | None = None, lib_ed: str | None = None, limit: int = 10) -> list[dict]:
-    """Search UMN Twin Cities courses by keyword. Optionally filter by subject
+    """Search UMN Twin Cities courses by keyword or topic. Optionally filter by subject
     (e.g. "CSCI") or Liberal Education requirement (e.g. "Arts/Humanities")."""
     return tools.search_courses(query, subject=subject, lib_ed=lib_ed, limit=limit)
 

@@ -7,9 +7,11 @@ every time.
 
 from __future__ import annotations
 
-from typing import Any
+import os
+from typing import Any, Sequence
 
 from .db import connect
+from .db.embed import Embedder, openai_embed, to_vector_literal
 
 COURSE_COLS = (
     "code, title, credits_min, credits_max, college_code, department, lib_ed, "
@@ -37,26 +39,51 @@ def get_course(code: str) -> dict[str, Any] | None:
     return rows[0] if rows else None
 
 
+def rrf_fuse(*rankings: Sequence[str], k: int = 60) -> list[str]:
+    """Reciprocal rank fusion: codes ranked high in any list, or present in
+    several, come first. k=60 is the usual constant from the RRF paper."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for i, code in enumerate(ranking):
+            scores[code] = scores.get(code, 0.0) + 1 / (k + i + 1)
+    return sorted(scores, key=lambda c: (-scores[c], c))
+
+
 def search_courses(query: str, subject: str | None = None, lib_ed: str | None = None,
-                   limit: int = 10) -> list[dict[str, Any]]:
-    """Keyword search (full text). Vector search is added in week 3."""
-    sql = (
-        f"SELECT {COURSE_COLS}, ts_rank(to_tsvector('english', title || ' ' || coalesce(description,'')), "
-        "plainto_tsquery('english', %(q)s)) AS rank FROM courses "
-        "WHERE (to_tsvector('english', title || ' ' || coalesce(description,'')) @@ plainto_tsquery('english', %(q)s) "
-        "OR code ILIKE %(like)s)"
-    )
+                   limit: int = 10, embed: Embedder | None = None) -> list[dict[str, Any]]:
+    """Hybrid search: full-text plus vector similarity, merged with RRF.
+    Without an embedder (no OPENAI_API_KEY) this is keyword search only."""
+    if embed is None and os.environ.get("OPENAI_API_KEY"):
+        embed = openai_embed
+    filters = ""
     params: dict[str, Any] = {"q": query, "like": f"%{query}%", "limit": limit}
     if subject:
-        sql += " AND subject = %(subject)s"
+        filters += " AND subject = %(subject)s"
         params["subject"] = subject.upper()
     if lib_ed:
-        sql += " AND %(lib_ed)s = ANY(lib_ed)"
+        filters += " AND %(lib_ed)s = ANY(lib_ed)"
         params["lib_ed"] = lib_ed
-    sql += " ORDER BY rank DESC, code LIMIT %(limit)s"
+    doc = "to_tsvector('english', title || ' ' || coalesce(description,''))"
     with connect() as conn, conn.cursor() as cur:
-        cur.execute(sql, params)
-        return _rows(cur)
+        cur.execute(
+            f"SELECT {COURSE_COLS} FROM courses "
+            f"WHERE ({doc} @@ plainto_tsquery('english', %(q)s) OR code ILIKE %(like)s){filters} "
+            f"ORDER BY ts_rank({doc}, plainto_tsquery('english', %(q)s)) DESC, code LIMIT %(limit)s",
+            params,
+        )
+        keyword = _rows(cur)
+        if embed is None:
+            return keyword
+        params["vec"] = to_vector_literal(embed([query])[0])
+        cur.execute(
+            f"SELECT {COURSE_COLS} FROM courses WHERE embedding IS NOT NULL{filters} "
+            "ORDER BY embedding <=> %(vec)s::vector LIMIT %(limit)s",
+            params,
+        )
+        semantic = _rows(cur)
+    by_code = {r["code"]: r for r in keyword + semantic}
+    fused = rrf_fuse([r["code"] for r in keyword], [r["code"] for r in semantic])
+    return [by_code[c] for c in fused[:limit]]
 
 
 def similar_courses(code: str, limit: int = 10) -> list[dict[str, Any]]:

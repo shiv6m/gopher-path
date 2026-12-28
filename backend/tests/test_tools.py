@@ -54,3 +54,35 @@ def test_similar_courses_excludes_itself_and_unembedded(fake_db):
     assert params == {"code": "CSCI 5525", "limit": 3}
     assert "code <> %(code)s" in sql
     assert "embedding <=> src" in sql
+
+
+def test_rrf_fuse_rewards_agreement_and_rank():
+    assert tools.rrf_fuse(["A", "B", "C"], ["C", "A"]) == ["A", "C", "B"]
+    assert tools.rrf_fuse([], ["X"]) == ["X"]
+
+
+def test_search_courses_is_keyword_only_without_embedder(fake_db, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    fake_db.results.append((["code"], [("CSCI 4041",)]))
+    assert tools.search_courses("algorithms", subject="csci") == [{"code": "CSCI 4041"}]
+    assert len(fake_db.calls) == 1
+    assert fake_db.calls[0][1]["subject"] == "CSCI"
+
+
+def test_search_courses_fuses_keyword_and_vector_hits(fake_db):
+    fake_db.results += [
+        (["code"], [("CSCI 5521",), ("STAT 5401",)]),
+        (["code"], [("CSCI 5525",), ("CSCI 5521",)]),
+    ]
+    seen = []
+
+    def embed(texts):
+        seen.extend(texts)
+        return [[0.5, 0.25]]
+
+    got = tools.search_courses("machine learning", limit=2, embed=embed)
+    assert [r["code"] for r in got] == ["CSCI 5521", "CSCI 5525"]
+    assert seen == ["machine learning"]
+    vector_sql, params = fake_db.calls[1]
+    assert "embedding <=> %(vec)s::vector" in vector_sql
+    assert params["vec"] == "[0.5,0.25]"

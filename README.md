@@ -70,7 +70,7 @@ Tools: `search_courses`, `get_course`, `get_prereqs`, `similar_courses`, `course
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/courses/search?q=machine learning&subject=CSCI` | keyword search |
+| GET | `/courses/search?q=machine learning&subject=CSCI` | hybrid keyword + vector search |
 | GET | `/courses/{code}` | one course |
 | GET | `/courses/{code}/prereqs` | prereq groups plus raw catalog text |
 | GET | `/courses/{code}/similar` | courses with the closest descriptions (needs embeddings) |
