@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from functools import partial
 from typing import Any, Callable
 
 import httpx
 
 from . import tools
 
-MODEL = "gpt-4o-mini"
+LOOKUP_MODEL = "gpt-4o-mini"
+PLANNING_MODEL = "gpt-4o"
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 MAX_TOOL_ROUNDS = 8
 
@@ -58,6 +61,18 @@ TOOL_SPECS = [
            "completed": {"type": "array", "items": {"type": "string"}}}, ["semesters"]),
 ]
 
+_PLANNING = re.compile(
+    r"\b(plan|planning|schedule|semesters?|graduat\w*|four.year|major|minor|degree|"
+    r"double|requirements?|on track)\b", re.I)
+
+
+def pick_model(history: list[Message]) -> str:
+    """Small model for lookups, larger model when the latest question is about
+    planning a schedule or a degree."""
+    last = next((m.get("content") or "" for m in reversed(history) if m.get("role") == "user"), "")
+    return PLANNING_MODEL if _PLANNING.search(last) else LOOKUP_MODEL
+
+
 TOOLS: dict[str, Callable[..., Any]] = {
     s["function"]["name"]: getattr(tools, s["function"]["name"]) for s in TOOL_SPECS
 }
@@ -76,20 +91,21 @@ def run_tool(name: str, arguments: str) -> str:
 
 
 def openai_complete(messages: list[Message], specs: list[dict[str, Any]],
-                    client: httpx.Client | None = None) -> Message:
+                    model: str = LOOKUP_MODEL, client: httpx.Client | None = None) -> Message:
     client = client or httpx.Client(timeout=120)
     resp = client.post(
         OPENAI_URL,
         headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
-        json={"model": MODEL, "messages": messages, "tools": specs},
+        json={"model": model, "messages": messages, "tools": specs},
     )
     resp.raise_for_status()
     return resp.json()["choices"][0]["message"]
 
 
-def chat(history: list[Message], complete: Completer = openai_complete) -> list[Message]:
+def chat(history: list[Message], complete: Completer | None = None) -> list[Message]:
     """Run the model on a conversation until it answers without calling tools.
     Returns the new messages (assistant turns and tool results) to append."""
+    complete = complete or partial(openai_complete, model=pick_model(history))
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, *history]
     new: list[Message] = []
     for _ in range(MAX_TOOL_ROUNDS):

@@ -49,3 +49,33 @@ def test_chat_gives_up_after_too_many_tool_rounds(monkeypatch):
         "name": "unlocks", "arguments": '{"code": "CSCI 1133"}'}}]}
     with pytest.raises(RuntimeError):
         agent.chat([{"role": "user", "content": "hi"}], lambda m, s: loop)
+
+
+@pytest.mark.parametrize("question, model", [
+    ("what are the prereqs for CSCI 4041?", agent.LOOKUP_MODEL),
+    ("is there a course on machine learning?", agent.LOOKUP_MODEL),
+    ("plan my next two semesters", agent.PLANNING_MODEL),
+    ("can I finish a Psych major and a CS minor by spring 2028?", agent.PLANNING_MODEL),
+    ("am I on track to graduate?", agent.PLANNING_MODEL),
+])
+def test_pick_model_routes_planning_questions_to_the_larger_model(question, model):
+    assert agent.pick_model([{"role": "user", "content": question}]) == model
+
+
+def test_pick_model_reads_the_latest_user_turn():
+    history = [{"role": "user", "content": "plan my fall semester"},
+               {"role": "assistant", "content": "Here is a plan."},
+               {"role": "user", "content": "how many credits is CSCI 2041?"}]
+    assert agent.pick_model(history) == agent.LOOKUP_MODEL
+
+
+def test_chat_calls_openai_with_the_routed_model(monkeypatch):
+    used = []
+
+    def fake_complete(messages, specs, model):
+        used.append(model)
+        return {"role": "assistant", "content": "ok"}
+
+    monkeypatch.setattr(agent, "openai_complete", fake_complete)
+    agent.chat([{"role": "user", "content": "plan my next semester"}])
+    assert used == [agent.PLANNING_MODEL]

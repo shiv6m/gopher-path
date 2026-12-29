@@ -26,7 +26,8 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [x] Chat agent with tool calling over `tools.py`
   - [x] `agent.chat()` tool-calling loop with OpenAI function specs for every tool (model call is injectable)
   - [x] `POST /chat` takes the conversation and returns the new assistant and tool messages
-- [ ] Model routing: small model for lookups, larger model for planning
+- [x] Model routing: small model for lookups, larger model for planning
+  - [x] `agent.pick_model()` sends questions about plans, majors, minors or graduating to `gpt-4o`, the rest to `gpt-4o-mini`
 - [ ] Every answer cites `catalog_url`
 
 ## Week 5: Degree audit
