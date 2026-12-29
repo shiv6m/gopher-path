@@ -1,10 +1,12 @@
 """HTTP API for the web app.   uvicorn gopher_path.api.main:app --reload"""
 
+from typing import Any
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from .. import tools
+from .. import agent, tools
 
 app = FastAPI(title="Gopher Path API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
@@ -51,3 +53,19 @@ class Plan(BaseModel):
 @app.post("/plans/check")
 def check(plan: Plan):
     return tools.check_plan(plan.semesters, plan.completed)
+
+
+class Chat(BaseModel):
+    messages: list[dict[str, Any]]
+
+
+@app.post("/chat")
+def chat(body: Chat):
+    """Send the conversation so far; get back the new assistant and tool messages
+    to append before the next turn."""
+    if not body.messages or body.messages[-1].get("role") != "user":
+        raise HTTPException(422, "the last message must be from the user")
+    try:
+        return {"messages": agent.chat(body.messages)}
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
