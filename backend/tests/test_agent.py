@@ -79,3 +79,36 @@ def test_chat_calls_openai_with_the_routed_model(monkeypatch):
     monkeypatch.setattr(agent, "openai_complete", fake_complete)
     agent.chat([{"role": "user", "content": "plan my next semester"}])
     assert used == [agent.PLANNING_MODEL]
+
+
+def test_cite_sources_links_mentioned_courses_from_tool_results():
+    messages = [
+        {"role": "tool", "content": json.dumps([
+            {"code": "CSCI 4041", "catalog_url": "https://cat/4041"},
+            {"code": "CSCI 5521", "catalog_url": "https://cat/5521"},
+        ])},
+        {"role": "tool", "content": json.dumps({"code": "AAS 3211W", "catalog_url": "https://cat/3211w"})},
+        {"role": "tool", "content": "not json"},
+    ]
+    answer = "Take CSCI 4041 before CSCI4041-style electives; AAS 3211W is writing intensive. MATH 1271 too."
+    cited = agent.cite_sources(answer, messages)
+    assert cited.endswith("Sources:\n- [CSCI 4041](https://cat/4041)\n- [AAS 3211W](https://cat/3211w)")
+
+
+def test_cite_sources_skips_courses_already_linked():
+    messages = [{"role": "tool", "content": json.dumps({"code": "CSCI 4041", "catalog_url": "https://cat/4041"})}]
+    answer = "See [CSCI 4041](https://cat/4041)."
+    assert agent.cite_sources(answer, messages) == answer
+    assert agent.cite_sources("No courses here.", messages) == "No courses here."
+
+
+def test_chat_appends_sources_to_the_final_answer(monkeypatch):
+    monkeypatch.setitem(agent.TOOLS, "get_course",
+                        lambda code: {"code": "CSCI 4041", "catalog_url": "https://cat/4041"})
+    replies = iter([
+        {"role": "assistant", "tool_calls": [{"id": "c1", "type": "function", "function": {
+            "name": "get_course", "arguments": '{"code": "CSCI 4041"}'}}]},
+        {"role": "assistant", "content": "CSCI 4041 is 4 credits."},
+    ])
+    new = agent.chat([{"role": "user", "content": "credits for 4041?"}], lambda m, s: next(replies))
+    assert new[-1]["content"] == "CSCI 4041 is 4 credits.\n\nSources:\n- [CSCI 4041](https://cat/4041)"

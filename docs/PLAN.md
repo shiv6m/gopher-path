@@ -29,6 +29,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [x] Model routing: small model for lookups, larger model for planning
   - [x] `agent.pick_model()` sends questions about plans, majors, minors or graduating to `gpt-4o`, the rest to `gpt-4o-mini`
 - [ ] Every answer cites `catalog_url`
+  - [x] `agent.cite_sources()` appends a Sources list for each course the answer mentions whose `catalog_url` came back from a tool
 
 ## Week 5: Degree audit
 - [ ] Upload an APAS PDF → parse completed courses and remaining requirements

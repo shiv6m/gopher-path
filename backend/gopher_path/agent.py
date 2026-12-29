@@ -90,6 +90,38 @@ def run_tool(name: str, arguments: str) -> str:
     return json.dumps(result, default=str)
 
 
+_COURSE_CODE = re.compile(r"\b([A-Z]{2,5}) ?(\d{4}[A-Z]?)\b")
+
+
+def _collect_urls(value: Any, urls: dict[str, str]) -> None:
+    if isinstance(value, dict):
+        if value.get("code") and value.get("catalog_url"):
+            urls.setdefault(value["code"], value["catalog_url"])
+        for v in value.values():
+            _collect_urls(v, urls)
+    elif isinstance(value, list):
+        for v in value:
+            _collect_urls(v, urls)
+
+
+def cite_sources(answer: str, messages: list[Message]) -> str:
+    """Append a Sources list linking the catalog page of every course the
+    answer mentions, using catalog_urls from tool results in the conversation.
+    Courses the answer already links are left alone."""
+    urls: dict[str, str] = {}
+    for m in messages:
+        if m.get("role") == "tool":
+            try:
+                _collect_urls(json.loads(m["content"]), urls)
+            except ValueError:
+                continue
+    mentioned = dict.fromkeys(f"{s} {n}" for s, n in _COURSE_CODE.findall(answer))
+    cited = [c for c in mentioned if c in urls and urls[c] not in answer]
+    if not cited:
+        return answer
+    return answer + "\n\nSources:\n" + "\n".join(f"- [{c}]({urls[c]})" for c in cited)
+
+
 def openai_complete(messages: list[Message], specs: list[dict[str, Any]],
                     model: str = LOOKUP_MODEL, client: httpx.Client | None = None) -> Message:
     client = client or httpx.Client(timeout=120)
@@ -110,10 +142,11 @@ def chat(history: list[Message], complete: Completer | None = None) -> list[Mess
     new: list[Message] = []
     for _ in range(MAX_TOOL_ROUNDS):
         reply = complete(messages + new, TOOL_SPECS)
-        new.append(reply)
         calls = reply.get("tool_calls") or []
         if not calls:
-            return new
+            content = cite_sources(reply.get("content") or "", history + new)
+            return [*new, {**reply, "content": content}]
+        new.append(reply)
         for call in calls:
             fn = call["function"]
             new.append({"role": "tool", "tool_call_id": call["id"],
