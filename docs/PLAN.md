@@ -30,6 +30,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `agent.pick_model()` sends questions about plans, majors, minors or graduating to `gpt-4o`, the rest to `gpt-4o-mini`
 - [ ] Every answer cites `catalog_url`
   - [x] `agent.cite_sources()` appends a Sources list for each course the answer mentions whose `catalog_url` came back from a tool
+  - [x] `get_prereqs` returns the course's `catalog_url`, so prereq answers are cited too
 
 ## Week 5: Degree audit
 - [ ] Upload an APAS PDF → parse completed courses and remaining requirements

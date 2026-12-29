@@ -25,6 +25,9 @@ class FakeCursor:
     def fetchall(self):
         return self._rows
 
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
 
 @pytest.fixture
 def fake_db(monkeypatch):
@@ -86,3 +89,22 @@ def test_search_courses_fuses_keyword_and_vector_hits(fake_db):
     vector_sql, params = fake_db.calls[1]
     assert "embedding <=> %(vec)s::vector" in vector_sql
     assert params["vec"] == "[0.5,0.25]"
+
+
+def test_get_prereqs_returns_groups_raw_text_and_catalog_url(fake_db):
+    fake_db.results += [
+        (["group_no", "codes"], [(1, ["CSCI 2011", "MATH 2283"]), (2, ["CSCI 2041"])]),
+        (["prereq_text", "catalog_url"], [("CSCI 2011 or MATH 2283, CSCI 2041", "https://cat/4041")]),
+    ]
+    assert tools.get_prereqs("csci 4041") == {
+        "code": "CSCI 4041",
+        "all_of_any": [["CSCI 2011", "MATH 2283"], ["CSCI 2041"]],
+        "raw_text": "CSCI 2011 or MATH 2283, CSCI 2041",
+        "catalog_url": "https://cat/4041",
+    }
+
+
+def test_get_prereqs_of_unknown_course_is_empty(fake_db):
+    fake_db.results += [(["group_no", "codes"], []), (["prereq_text", "catalog_url"], [])]
+    assert tools.get_prereqs("XYZ 9999") == {
+        "code": "XYZ 9999", "all_of_any": [], "raw_text": None, "catalog_url": None}

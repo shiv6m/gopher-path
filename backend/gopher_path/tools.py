@@ -101,7 +101,8 @@ def similar_courses(code: str, limit: int = 10) -> list[dict[str, Any]]:
 
 
 def get_prereqs(code: str) -> dict[str, Any]:
-    """Prereqs as AND-of-OR groups, plus the raw text to show users."""
+    """Prereqs as AND-of-OR groups, plus the raw text to show users and the
+    catalog page to cite."""
     code = normalize(code)
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
@@ -110,9 +111,9 @@ def get_prereqs(code: str) -> dict[str, Any]:
             (code,),
         )
         groups = [g for _, g in cur.fetchall()]
-        cur.execute("SELECT prereq_text FROM courses WHERE code = %s", (code,))
-        row = cur.fetchone()
-    return {"code": code, "all_of_any": groups, "raw_text": row[0] if row else None}
+        cur.execute("SELECT prereq_text, catalog_url FROM courses WHERE code = %s", (code,))
+        raw_text, catalog_url = cur.fetchone() or (None, None)
+    return {"code": code, "all_of_any": groups, "raw_text": raw_text, "catalog_url": catalog_url}
 
 
 def unlocks(code: str) -> list[str]:
