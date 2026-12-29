@@ -24,6 +24,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `similar_courses(code)` nearest-neighbor lookup (tools, `/courses/{code}/similar`, MCP)
   - [x] `search_courses` fuses full-text and vector rankings with reciprocal rank fusion
 - [ ] Chat agent with tool calling over `tools.py`
+  - [x] `agent.chat()` tool-calling loop with OpenAI function specs for every tool (model call is injectable)
 - [ ] Model routing: small model for lookups, larger model for planning
 - [ ] Every answer cites `catalog_url`
 
