@@ -146,6 +146,7 @@ def check_plan(semesters: list[list[str]], completed: list[str] | None = None) -
                         "course": p["code"],
                         "missing_one_of": group,
                         "catalog_text": p["raw_text"],
+                        "catalog_url": p["catalog_url"],
                     })
         done |= {normalize(c) for c in term}
     return {"ok": not problems, "problems": problems}

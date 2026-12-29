@@ -28,10 +28,11 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `POST /chat` takes the conversation and returns the new assistant and tool messages
 - [x] Model routing: small model for lookups, larger model for planning
   - [x] `agent.pick_model()` sends questions about plans, majors, minors or graduating to `gpt-4o`, the rest to `gpt-4o-mini`
-- [ ] Every answer cites `catalog_url`
+- [x] Every answer cites `catalog_url`
   - [x] `agent.cite_sources()` appends a Sources list for each course the answer mentions whose `catalog_url` came back from a tool
   - [x] `get_prereqs` returns the course's `catalog_url`, so prereq answers are cited too
   - [x] `unlocks` returns each course's title and `catalog_url`, not bare codes
+  - [x] `check_plan` problems carry the flagged course's `catalog_url`
 
 ## Week 5: Degree audit
 - [ ] Upload an APAS PDF → parse completed courses and remaining requirements

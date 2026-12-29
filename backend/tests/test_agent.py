@@ -112,3 +112,12 @@ def test_chat_appends_sources_to_the_final_answer(monkeypatch):
     ])
     new = agent.chat([{"role": "user", "content": "credits for 4041?"}], lambda m, s: next(replies))
     assert new[-1]["content"] == "CSCI 4041 is 4 credits.\n\nSources:\n- [CSCI 4041](https://cat/4041)"
+
+
+def test_cite_sources_uses_catalog_urls_from_plan_problems():
+    result = {"ok": False, "problems": [
+        {"semester": 2, "course": "CSCI 4041", "missing_one_of": ["CSCI 1933"],
+         "catalog_url": "https://cat/4041"}]}
+    messages = [{"role": "tool", "content": json.dumps(result)}]
+    got = agent.cite_sources("CSCI 4041 needs CSCI 1933 first.", messages)
+    assert got.endswith("Sources:\n- [CSCI 4041](https://cat/4041)")

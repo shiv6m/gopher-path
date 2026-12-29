@@ -117,3 +117,18 @@ def test_unlocks_returns_courses_with_catalog_urls(fake_db):
         {"code": "CSCI 4041", "title": "Algorithms and Data Structures", "catalog_url": "https://cat/4041"}
     ]
     assert fake_db.calls[0][1] == ("CSCI 2041",)
+
+
+def test_check_plan_flags_prereqs_not_done_in_an_earlier_term(monkeypatch):
+    prereqs = {
+        "CSCI 1933": [["CSCI 1133"]],
+        "CSCI 4041": [["CSCI 2011", "MATH 2283"], ["CSCI 1933"]],
+    }
+    monkeypatch.setattr(tools, "get_prereqs", lambda code: {
+        "code": tools.normalize(code), "all_of_any": prereqs.get(tools.normalize(code), []),
+        "raw_text": "see catalog", "catalog_url": f"https://cat/{code[-4:]}"})
+    got = tools.check_plan([["CSCI 2011"], ["CSCI 1933", "CSCI 4041"]], completed=["csci1133"])
+    assert got == {"ok": False, "problems": [{
+        "semester": 2, "course": "CSCI 4041", "missing_one_of": ["CSCI 1933"],
+        "catalog_text": "see catalog", "catalog_url": "https://cat/4041"}]}
+    assert tools.check_plan([["CSCI 1933", "CSCI 2011"], ["CSCI 4041"]], ["CSCI 1133"])["ok"]

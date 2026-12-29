@@ -95,8 +95,9 @@ _COURSE_CODE = re.compile(r"\b([A-Z]{2,5}) ?(\d{4}[A-Z]?)\b")
 
 def _collect_urls(value: Any, urls: dict[str, str]) -> None:
     if isinstance(value, dict):
-        if value.get("code") and value.get("catalog_url"):
-            urls.setdefault(value["code"], value["catalog_url"])
+        code = value.get("code") or value.get("course")
+        if isinstance(code, str) and value.get("catalog_url"):
+            urls.setdefault(code, value["catalog_url"])
         for v in value.values():
             _collect_urls(v, urls)
     elif isinstance(value, list):
