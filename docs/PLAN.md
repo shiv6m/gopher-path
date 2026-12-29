@@ -31,6 +31,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [ ] Every answer cites `catalog_url`
   - [x] `agent.cite_sources()` appends a Sources list for each course the answer mentions whose `catalog_url` came back from a tool
   - [x] `get_prereqs` returns the course's `catalog_url`, so prereq answers are cited too
+  - [x] `unlocks` returns each course's title and `catalog_url`, not bare codes
 
 ## Week 5: Degree audit
 - [ ] Upload an APAS PDF → parse completed courses and remaining requirements

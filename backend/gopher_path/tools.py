@@ -116,14 +116,16 @@ def get_prereqs(code: str) -> dict[str, Any]:
     return {"code": code, "all_of_any": groups, "raw_text": raw_text, "catalog_url": catalog_url}
 
 
-def unlocks(code: str) -> list[str]:
-    """Courses that list this course as a prerequisite."""
+def unlocks(code: str) -> list[dict[str, Any]]:
+    """Courses that list this course as a prerequisite, with their titles and
+    catalog pages to cite."""
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
-            "SELECT DISTINCT course_code FROM prereqs WHERE requires_code = %s ORDER BY 1",
+            "SELECT code, title, catalog_url FROM courses WHERE code IN "
+            "(SELECT course_code FROM prereqs WHERE requires_code = %s) ORDER BY code",
             (normalize(code),),
         )
-        return [r[0] for r in cur.fetchall()]
+        return _rows(cur)
 
 
 def check_plan(semesters: list[list[str]], completed: list[str] | None = None) -> dict[str, Any]:

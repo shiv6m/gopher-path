@@ -108,3 +108,12 @@ def test_get_prereqs_of_unknown_course_is_empty(fake_db):
     fake_db.results += [(["group_no", "codes"], []), (["prereq_text", "catalog_url"], [])]
     assert tools.get_prereqs("XYZ 9999") == {
         "code": "XYZ 9999", "all_of_any": [], "raw_text": None, "catalog_url": None}
+
+
+def test_unlocks_returns_courses_with_catalog_urls(fake_db):
+    fake_db.results.append((["code", "title", "catalog_url"],
+                            [("CSCI 4041", "Algorithms and Data Structures", "https://cat/4041")]))
+    assert tools.unlocks("csci2041") == [
+        {"code": "CSCI 4041", "title": "Algorithms and Data Structures", "catalog_url": "https://cat/4041"}
+    ]
+    assert fake_db.calls[0][1] == ("CSCI 2041",)
