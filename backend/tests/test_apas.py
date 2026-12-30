@@ -1,6 +1,12 @@
 from pathlib import Path
 
-from gopher_path.apas import completed_codes, in_progress_codes, parse_courses
+from gopher_path.apas import (
+    completed_codes,
+    in_progress_codes,
+    parse_courses,
+    parse_requirements,
+    remaining_requirements,
+)
 
 SAMPLE = (Path(__file__).parent / "fixtures" / "apas_sample.txt").read_text()
 
@@ -35,3 +41,31 @@ def test_completed_skips_failed_withdrawn_and_in_progress():
         "CSCI 1133", "CSCI 1933", "CSCI 2011", "MATH 1271", "WRIT 1301",
     ]
     assert in_progress_codes(courses) == ["CSCI 2041"]
+
+
+def test_parse_requirements_reads_status_and_needs():
+    reqs = parse_requirements(SAMPLE)
+    assert [(r["name"], r["status"]) for r in reqs] == [
+        ("LOWER DIVISION REQUIREMENTS", "NO"),
+        ("UPPER DIVISION CORE", "NO"),
+        ("WRITING INTENSIVE", "OK"),
+        ("ELECTIVES", "NO"),
+    ]
+    assert reqs[0]["courses_needed"] == 1
+    assert reqs[0]["select_from"] == ["MATH 1272", "MATH 1372", "MATH 1572H"]
+    assert reqs[3]["credits_needed"] == 8.0
+    assert reqs[3]["select_from"] == []
+
+
+def test_remaining_requirements_drops_met_ones():
+    remaining = remaining_requirements(SAMPLE)
+    assert [r["name"] for r in remaining] == [
+        "LOWER DIVISION REQUIREMENTS", "UPPER DIVISION CORE", "ELECTIVES",
+    ]
+    assert remaining[1] == {
+        "name": "UPPER DIVISION CORE",
+        "status": "NO",
+        "courses_needed": 2,
+        "credits_needed": None,
+        "select_from": ["CSCI 4041", "CSCI 4061", "CSCI 4511W"],
+    }

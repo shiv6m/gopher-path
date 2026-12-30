@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .prereqs import normalize_code
+from .prereqs import normalize_code, parse_prereqs
 
 COURSE_LINE_RE = re.compile(
     r"^\s*(?P<term>(?:FA|SP|SU)\d{2})\s+"
@@ -24,6 +24,12 @@ COURSE_LINE_RE = re.compile(
     r"(?P<title>.+?)\s*$",
     re.MULTILINE,
 )
+
+# " NO   UPPER DIVISION CORE": OK is met, NO is not, IP is met once
+# in-progress courses finish
+REQUIREMENT_RE = re.compile(r"^\s?(?P<status>OK|NO|IP)\s{2,}(?P<name>\S.*?)\s*$", re.MULTILINE)
+NEEDS_RE = re.compile(r"NEEDS:\s*(?P<count>\d+(?:\.\d+)?)\s+(?P<unit>COURSES?|CREDITS?)")
+SELECT_RE = re.compile(r"SELECT FROM:\s*(?P<codes>.+)")
 
 IN_PROGRESS = "IP"
 # grades that don't earn the course: failed, no credit, withdrawn, incomplete
@@ -55,3 +61,33 @@ def completed_codes(courses: list[dict[str, Any]]) -> list[str]:
 
 def in_progress_codes(courses: list[dict[str, Any]]) -> list[str]:
     return list(dict.fromkeys(c["code"] for c in courses if c["grade"] == IN_PROGRESS))
+
+
+def parse_requirements(text: str) -> list[dict[str, Any]]:
+    """Each requirement's status and, if unmet, what it still needs."""
+    headers = list(REQUIREMENT_RE.finditer(text))
+    requirements = []
+    for i, m in enumerate(headers):
+        end = headers[i + 1].start() if i + 1 < len(headers) else len(text)
+        body = text[m.end():end]
+        req: dict[str, Any] = {
+            "name": m["name"],
+            "status": m["status"],
+            "courses_needed": None,
+            "credits_needed": None,
+            "select_from": [],
+        }
+        if needs := NEEDS_RE.search(body):
+            if needs["unit"].startswith("COURSE"):
+                req["courses_needed"] = int(float(needs["count"]))
+            else:
+                req["credits_needed"] = float(needs["count"])
+        if select := SELECT_RE.search(body):
+            groups = parse_prereqs(select["codes"].replace(",", " or "))
+            req["select_from"] = groups[0] if groups else []
+        requirements.append(req)
+    return requirements
+
+
+def remaining_requirements(text: str) -> list[dict[str, Any]]:
+    return [r for r in parse_requirements(text) if r["status"] != "OK"]
