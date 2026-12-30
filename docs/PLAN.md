@@ -36,6 +36,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 
 ## Week 5: Degree audit
 - [ ] Upload an APAS PDF → parse completed courses and remaining requirements
+  - [x] `apas.parse_courses()` reads course lines (term, code, credits, grade, title); `completed_codes()` skips F/N/W/I and in-progress (built on a hand-made sample; check against a real audit)
 - [ ] Never store the PDF; keep only the parsed course list, and only if the user opts in
 
 ## Week 6: Web UI (Next.js + Tailwind + shadcn)
