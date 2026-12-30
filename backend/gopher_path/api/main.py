@@ -56,13 +56,25 @@ def check(plan: Plan):
 
 
 @app.post("/apas")
-async def apas_audit(file: UploadFile):
+async def apas_audit(file: UploadFile, save: bool = False):
     """Upload an APAS PDF; get back courses taken and requirements left.
-    The PDF is parsed in memory and never stored."""
+    The PDF is parsed in memory and never stored. With save=true the parsed
+    course list (and nothing else) is kept, and its id comes back as saved_id."""
     try:
-        return apas.parse_audit(await file.read())
+        audit = apas.parse_audit(await file.read())
     except ValueError as e:
         raise HTTPException(422, str(e))
+    if save:
+        audit["saved_id"] = tools.save_courses(audit["courses"])
+    return audit
+
+
+@app.get("/saved/{saved_id}")
+def saved_courses(saved_id: str):
+    courses = tools.get_saved_courses(saved_id)
+    if courses is None:
+        raise HTTPException(404, "no saved course list with that id")
+    return {"courses": courses}
 
 
 class Chat(BaseModel):

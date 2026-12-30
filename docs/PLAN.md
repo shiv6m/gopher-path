@@ -39,9 +39,10 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `apas.parse_courses()` reads course lines (term, code, credits, grade, title); `completed_codes()` skips F/N/W/I and in-progress (built on a hand-made sample; check against a real audit)
   - [x] `apas.remaining_requirements()` lists unmet requirements with courses or credits needed and their SELECT FROM courses
   - [x] `POST /apas` takes the PDF upload and returns courses, `completed`, `in_progress` and remaining requirements
-- [ ] Never store the PDF; keep only the parsed course list, and only if the user opts in
+- [x] Never store the PDF; keep only the parsed course list, and only if the user opts in
   - [x] `/apas` reads the PDF in memory and stores nothing
   - [x] `saved_courses` table plus `tools.save_courses()` / `get_saved_courses()` keep only the parsed course list under a random id
+  - [x] `POST /apas?save=true` saves the course list and returns `saved_id`; `GET /saved/{id}` reads it back
 
 ## Week 6: Web UI (Next.js + Tailwind + shadcn)
 - [ ] Chat page

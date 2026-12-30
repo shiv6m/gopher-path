@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from gopher_path import agent
+from gopher_path import agent, tools
 from gopher_path.api.main import app
 
 from .pdf import make_pdf
@@ -51,6 +51,32 @@ def test_apas_upload_returns_the_parsed_audit():
     assert body["in_progress"] == ["CSCI 2041"]
     assert "CSCI 1133" in body["completed"]
     assert body["remaining"][1]["select_from"] == ["CSCI 4041", "CSCI 4061", "CSCI 4511W"]
+    assert "saved_id" not in body
+
+
+def test_apas_upload_saves_only_the_course_list_when_asked(monkeypatch):
+    saved = []
+
+    def fake_save(courses):
+        saved.append(courses)
+        return "tok123"
+
+    monkeypatch.setattr(tools, "save_courses", fake_save)
+    text = (Path(__file__).parent / "fixtures" / "apas_sample.txt").read_text()
+    pdf = make_pdf(text.splitlines())
+    resp = client.post("/apas?save=true", files={"file": ("audit.pdf", pdf, "application/pdf")})
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["saved_id"] == "tok123"
+    assert saved == [body["courses"]]
+
+
+def test_saved_course_list_lookup(monkeypatch):
+    lists = {"tok123": [{"code": "CSCI 2011"}]}
+    monkeypatch.setattr(tools, "get_saved_courses", lists.get)
+    assert client.get("/saved/tok123").json() == {"courses": [{"code": "CSCI 2011"}]}
+    assert client.get("/saved/nope").status_code == 404
 
 
 def test_apas_upload_rejects_non_pdfs():
