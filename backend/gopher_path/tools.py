@@ -8,7 +8,10 @@ every time.
 from __future__ import annotations
 
 import os
+import secrets
 from typing import Any, Sequence
+
+from psycopg.types.json import Jsonb
 
 from .db import connect
 from .db.embed import Embedder, openai_embed, to_vector_literal
@@ -150,3 +153,18 @@ def check_plan(semesters: list[list[str]], completed: list[str] | None = None) -
                     })
         done |= {normalize(c) for c in term}
     return {"ok": not problems, "problems": problems}
+
+
+def save_courses(courses: list[dict[str, Any]]) -> str:
+    """Keep a parsed APAS course list (opt-in only); returns the id to fetch it by."""
+    saved_id = secrets.token_urlsafe(16)
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("INSERT INTO saved_courses (id, courses) VALUES (%s, %s)", (saved_id, Jsonb(courses)))
+    return saved_id
+
+
+def get_saved_courses(saved_id: str) -> list[dict[str, Any]] | None:
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT courses FROM saved_courses WHERE id = %s", (saved_id,))
+        row = cur.fetchone()
+    return row[0] if row else None

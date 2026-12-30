@@ -132,3 +132,23 @@ def test_check_plan_flags_prereqs_not_done_in_an_earlier_term(monkeypatch):
         "semester": 2, "course": "CSCI 4041", "missing_one_of": ["CSCI 1933"],
         "catalog_text": "see catalog", "catalog_url": "https://cat/4041"}]}
     assert tools.check_plan([["CSCI 1933", "CSCI 2011"], ["CSCI 4041"]], ["CSCI 1133"])["ok"]
+
+
+def test_save_courses_stores_the_list_under_a_random_id(fake_db):
+    fake_db.results.append(([], []))
+    courses = [{"term": "FA24", "code": "CSCI 2011", "credits": 4.0, "grade": "B+"}]
+    saved_id = tools.save_courses(courses)
+
+    sql, (stored_id, stored) = fake_db.calls[0]
+    assert sql.startswith("INSERT INTO saved_courses")
+    assert stored_id == saved_id and len(saved_id) >= 20
+    assert stored.obj == courses
+    fake_db.results.append(([], []))
+    assert tools.save_courses(courses) != saved_id
+
+
+def test_get_saved_courses_returns_none_for_unknown_ids(fake_db):
+    courses = [{"code": "CSCI 2011"}]
+    fake_db.results += [(["courses"], [(courses,)]), (["courses"], [])]
+    assert tools.get_saved_courses("abc") == courses
+    assert tools.get_saved_courses("nope") is None

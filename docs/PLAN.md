@@ -41,6 +41,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `POST /apas` takes the PDF upload and returns courses, `completed`, `in_progress` and remaining requirements
 - [ ] Never store the PDF; keep only the parsed course list, and only if the user opts in
   - [x] `/apas` reads the PDF in memory and stores nothing
+  - [x] `saved_courses` table plus `tools.save_courses()` / `get_saved_courses()` keep only the parsed course list under a random id
 
 ## Week 6: Web UI (Next.js + Tailwind + shadcn)
 - [ ] Chat page

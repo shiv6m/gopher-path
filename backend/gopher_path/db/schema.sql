@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS programs (
     catalog_url   TEXT,
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Course lists a student chose to save from an APAS upload. Only the parsed
+-- course lines are kept, never the PDF; the random id is the only key.
+CREATE TABLE IF NOT EXISTS saved_courses (
+    id          TEXT PRIMARY KEY,
+    courses     JSONB NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
