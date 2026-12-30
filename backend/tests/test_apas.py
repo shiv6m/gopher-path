@@ -1,12 +1,17 @@
 from pathlib import Path
 
+import pytest
+
 from gopher_path.apas import (
     completed_codes,
     in_progress_codes,
+    parse_audit,
     parse_courses,
     parse_requirements,
     remaining_requirements,
 )
+
+from .pdf import make_pdf
 
 SAMPLE = (Path(__file__).parent / "fixtures" / "apas_sample.txt").read_text()
 
@@ -69,3 +74,17 @@ def test_remaining_requirements_drops_met_ones():
         "credits_needed": None,
         "select_from": ["CSCI 4041", "CSCI 4061", "CSCI 4511W"],
     }
+
+
+def test_parse_audit_reads_a_pdf():
+    audit = parse_audit(make_pdf(SAMPLE.splitlines()))
+    assert audit["completed"] == completed_codes(parse_courses(SAMPLE))
+    assert audit["in_progress"] == ["CSCI 2041"]
+    assert [r["name"] for r in audit["remaining"]] == [
+        "LOWER DIVISION REQUIREMENTS", "UPPER DIVISION CORE", "ELECTIVES",
+    ]
+
+
+def test_parse_audit_rejects_non_pdfs():
+    with pytest.raises(ValueError):
+        parse_audit(b"not a pdf")

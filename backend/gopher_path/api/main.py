@@ -2,11 +2,11 @@
 
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from .. import agent, tools
+from .. import agent, apas, tools
 
 app = FastAPI(title="Gopher Path API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
@@ -53,6 +53,16 @@ class Plan(BaseModel):
 @app.post("/plans/check")
 def check(plan: Plan):
     return tools.check_plan(plan.semesters, plan.completed)
+
+
+@app.post("/apas")
+async def apas_audit(file: UploadFile):
+    """Upload an APAS PDF; get back courses taken and requirements left.
+    The PDF is parsed in memory and never stored."""
+    try:
+        return apas.parse_audit(await file.read())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 class Chat(BaseModel):

@@ -76,6 +76,7 @@ Tools: `search_courses`, `get_course`, `get_prereqs`, `similar_courses`, `course
 | GET | `/courses/{code}/similar` | courses with the closest descriptions (needs embeddings) |
 | GET | `/courses/{code}/unlocks` | courses this one is a prereq for |
 | POST | `/plans/check` | validate a semester plan |
+| POST | `/apas` | upload an APAS PDF: courses taken and requirements left (nothing stored) |
 
 ## Data and ethics
 

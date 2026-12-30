@@ -11,8 +11,12 @@ hand-made sample in tests/fixtures; check it against a real audit.
 
 from __future__ import annotations
 
+import io
 import re
 from typing import Any
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 from .prereqs import normalize_code, parse_prereqs
 
@@ -91,3 +95,24 @@ def parse_requirements(text: str) -> list[dict[str, Any]]:
 
 def remaining_requirements(text: str) -> list[dict[str, Any]]:
     return [r for r in parse_requirements(text) if r["status"] != "OK"]
+
+
+def pdf_text(pdf: bytes) -> str:
+    """Text of every page, keeping the column layout the regexes rely on.
+    Works on bytes in memory: the PDF is never written to disk."""
+    try:
+        reader = PdfReader(io.BytesIO(pdf))
+        return "\n".join(page.extract_text(extraction_mode="layout") for page in reader.pages)
+    except PdfReadError as e:
+        raise ValueError(f"not a readable PDF: {e}") from e
+
+
+def parse_audit(pdf: bytes) -> dict[str, Any]:
+    text = pdf_text(pdf)
+    courses = parse_courses(text)
+    return {
+        "courses": courses,
+        "completed": completed_codes(courses),
+        "in_progress": in_progress_codes(courses),
+        "remaining": remaining_requirements(text),
+    }
