@@ -45,7 +45,8 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `POST /apas?save=true` saves the course list and returns `saved_id`; `GET /saved/{id}` reads it back
 
 ## Week 6: Web UI (Next.js + Tailwind + shadcn)
-- [ ] Chat page
+- [x] Chat page
+  - [x] `frontend/` Next.js + Tailwind app; `/` sends the conversation to `POST /chat` and shows user and assistant turns (tool turns kept but hidden)
 - [ ] Drag-and-drop semester planner that calls `/plans/check` live
 - [ ] Shareable plan links
 
