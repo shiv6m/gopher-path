@@ -7,6 +7,7 @@ A case passes when the answer names every course in `expect` and none in `reject
 Usage:
     OPENAI_API_KEY=... python -m gopher_path.evals evals/cases.jsonl
     OPENAI_API_KEY=... python -m gopher_path.evals evals/cases.jsonl --history evals/history.jsonl
+    OPENAI_API_KEY=... python -m gopher_path.evals evals/cases.jsonl --min-accuracy 0.8  # exits 1 below 80%
 """
 
 from __future__ import annotations
@@ -69,10 +70,17 @@ def record(report: dict[str, Any], path: Path, now: datetime | None = None) -> d
     return entry
 
 
+def below(report: dict[str, Any], minimum: float) -> bool:
+    """True when a run should fail CI: no cases at all, or accuracy under `minimum`."""
+    return report["accuracy"] is None or report["accuracy"] < minimum
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cases", type=Path, help="JSONL file of eval cases")
     ap.add_argument("--history", type=Path, help="append this run's accuracy to a JSONL history")
+    ap.add_argument("--min-accuracy", type=float, metavar="FRACTION",
+                    help="exit with status 1 when accuracy is below this (0-1), for CI")
     args = ap.parse_args()
 
     report = run(load_cases(args.cases))
@@ -82,12 +90,16 @@ def main() -> None:
                   f"  missing: {r['missing']}  should not mention: {r['wrong']}")
     if report["accuracy"] is None:
         print("no cases")
+        if args.min_accuracy is not None:
+            raise SystemExit(1)
         return
     print(f"{report['passed']}/{report['total']} passed ({report['accuracy']:.1%})")
     for college, accuracy in by_college(report["results"]).items():
         print(f"  {college}: {accuracy:.1%}")
     if args.history:
         record(report, args.history)
+    if args.min_accuracy is not None and below(report, args.min_accuracy):
+        raise SystemExit(f"accuracy {report['accuracy']:.1%} is below --min-accuracy {args.min_accuracy:.1%}")
 
 
 if __name__ == "__main__":

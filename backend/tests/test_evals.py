@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from gopher_path import evals
 
 
@@ -54,3 +56,24 @@ def test_record_appends_accuracy_per_college(tmp_path):
     assert len(lines) == 2
     assert lines[0] == {"at": "2027-01-01T00:00:00+00:00", "passed": 3, "total": 4, "accuracy": 0.75,
                         "by_college": {"CLA": 1.0, "CSE": 0.5, "unknown": 1.0}}
+
+
+def test_below_fails_low_accuracy_and_empty_runs():
+    assert evals.below({"accuracy": 0.7}, 0.8)
+    assert not evals.below({"accuracy": 0.8}, 0.8)
+    assert evals.below({"accuracy": None}, 0.0)
+
+
+def test_main_exits_nonzero_under_min_accuracy(tmp_path, monkeypatch):
+    path = tmp_path / "cases.jsonl"
+    path.write_text(json.dumps({"question": "a", "expect": ["CSCI 2011"]}) + "\n")
+    real_run = evals.run
+    monkeypatch.setattr(evals, "run", lambda cases: real_run(cases, lambda q: "nothing"))
+
+    monkeypatch.setattr("sys.argv", ["evals", str(path), "--min-accuracy", "0.5"])
+    with pytest.raises(SystemExit) as exc:
+        evals.main()
+    assert "below --min-accuracy" in str(exc.value.code)
+
+    monkeypatch.setattr("sys.argv", ["evals", str(path), "--min-accuracy", "0"])
+    evals.main()
