@@ -49,8 +49,9 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `frontend/` Next.js + Tailwind app; `/` sends the conversation to `POST /chat` and shows user and assistant turns (tool turns kept but hidden)
 - [x] Drag-and-drop semester planner that calls `/plans/check` live
   - [x] `/plan` page: add courses per semester, drag them between semesters, prereq problems shown on each course with its catalog link
-- [ ] Shareable plan links
+- [x] Shareable plan links
   - [x] `saved_plans` table; `POST /plans` stores a plan under a random id, `GET /plans/{id}` reads it back
+  - [x] "Share plan" on `/plan` saves the plan and copies a `/plan?id=…` link; opening the link loads it
 
 ## Week 7: Evals
 - [ ] 50+ real advising questions across colleges with known answers
