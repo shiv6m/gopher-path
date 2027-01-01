@@ -47,7 +47,8 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 ## Week 6: Web UI (Next.js + Tailwind + shadcn)
 - [x] Chat page
   - [x] `frontend/` Next.js + Tailwind app; `/` sends the conversation to `POST /chat` and shows user and assistant turns (tool turns kept but hidden)
-- [ ] Drag-and-drop semester planner that calls `/plans/check` live
+- [x] Drag-and-drop semester planner that calls `/plans/check` live
+  - [x] `/plan` page: add courses per semester, drag them between semesters, prereq problems shown on each course with its catalog link
 - [ ] Shareable plan links
 
 ## Week 7: Evals
