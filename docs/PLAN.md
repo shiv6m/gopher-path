@@ -55,6 +55,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 
 ## Week 7: Evals
 - [ ] 50+ real advising questions across colleges with known answers
+  - [x] `python -m gopher_path.evals cases.jsonl` runs each question through the agent; a case passes when the answer names every `expect` course and no `reject` course
 - [ ] CI runs evals on every PR; track accuracy over time
 
 ## Week 8: Launch
