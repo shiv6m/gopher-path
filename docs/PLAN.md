@@ -50,6 +50,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 - [x] Drag-and-drop semester planner that calls `/plans/check` live
   - [x] `/plan` page: add courses per semester, drag them between semesters, prereq problems shown on each course with its catalog link
 - [ ] Shareable plan links
+  - [x] `saved_plans` table; `POST /plans` stores a plan under a random id, `GET /plans/{id}` reads it back
 
 ## Week 7: Evals
 - [ ] 50+ real advising questions across colleges with known answers

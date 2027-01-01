@@ -152,3 +152,20 @@ def test_get_saved_courses_returns_none_for_unknown_ids(fake_db):
     fake_db.results += [(["courses"], [(courses,)]), (["courses"], [])]
     assert tools.get_saved_courses("abc") == courses
     assert tools.get_saved_courses("nope") is None
+
+
+def test_save_plan_stores_semesters_and_completed(fake_db):
+    fake_db.results.append(([], []))
+    plan_id = tools.save_plan([["CSCI 1133"], ["CSCI 1933"]], ["MATH 1271"])
+
+    sql, (stored_id, semesters, completed) = fake_db.calls[0]
+    assert sql.startswith("INSERT INTO saved_plans")
+    assert stored_id == plan_id and len(plan_id) >= 20
+    assert semesters.obj == [["CSCI 1133"], ["CSCI 1933"]]
+    assert completed.obj == ["MATH 1271"]
+
+
+def test_get_plan_returns_none_for_unknown_ids(fake_db):
+    fake_db.results += [(["semesters", "completed"], [([["CSCI 1133"]], [])]), (["semesters", "completed"], [])]
+    assert tools.get_plan("abc") == {"semesters": [["CSCI 1133"]], "completed": []}
+    assert tools.get_plan("nope") is None

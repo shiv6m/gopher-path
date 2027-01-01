@@ -82,3 +82,19 @@ def test_saved_course_list_lookup(monkeypatch):
 def test_apas_upload_rejects_non_pdfs():
     resp = client.post("/apas", files={"file": ("audit.pdf", b"hello", "application/pdf")})
     assert resp.status_code == 422
+
+
+def test_share_plan_round_trip(monkeypatch):
+    plans = {}
+
+    def fake_save(semesters, completed):
+        plans["tok456"] = {"semesters": semesters, "completed": completed}
+        return "tok456"
+
+    monkeypatch.setattr(tools, "save_plan", fake_save)
+    monkeypatch.setattr(tools, "get_plan", plans.get)
+    plan = {"semesters": [["CSCI 1133"], ["CSCI 1933"]], "completed": ["MATH 1271"]}
+
+    assert client.post("/plans", json=plan).json() == {"id": "tok456"}
+    assert client.get("/plans/tok456").json() == plan
+    assert client.get("/plans/nope").status_code == 404

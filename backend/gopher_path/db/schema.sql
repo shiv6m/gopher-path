@@ -63,3 +63,11 @@ CREATE TABLE IF NOT EXISTS saved_courses (
     courses     JSONB NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Semester plans shared by link. The random id in the link is the only key.
+CREATE TABLE IF NOT EXISTS saved_plans (
+    id          TEXT PRIMARY KEY,
+    semesters   JSONB NOT NULL,
+    completed   JSONB NOT NULL DEFAULT '[]',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

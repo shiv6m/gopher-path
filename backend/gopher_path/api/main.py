@@ -55,6 +55,19 @@ def check(plan: Plan):
     return tools.check_plan(plan.semesters, plan.completed)
 
 
+@app.post("/plans")
+def share_plan(plan: Plan):
+    return {"id": tools.save_plan(plan.semesters, plan.completed)}
+
+
+@app.get("/plans/{plan_id}")
+def shared_plan(plan_id: str):
+    plan = tools.get_plan(plan_id)
+    if plan is None:
+        raise HTTPException(404, "no shared plan with that id")
+    return plan
+
+
 @app.post("/apas")
 async def apas_audit(file: UploadFile, save: bool = False):
     """Upload an APAS PDF; get back courses taken and requirements left.

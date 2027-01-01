@@ -168,3 +168,21 @@ def get_saved_courses(saved_id: str) -> list[dict[str, Any]] | None:
         cur.execute("SELECT courses FROM saved_courses WHERE id = %s", (saved_id,))
         row = cur.fetchone()
     return row[0] if row else None
+
+
+def save_plan(semesters: list[list[str]], completed: list[str] | None = None) -> str:
+    """Store a semester plan for a shareable link; returns the id to fetch it by."""
+    plan_id = secrets.token_urlsafe(16)
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO saved_plans (id, semesters, completed) VALUES (%s, %s, %s)",
+            (plan_id, Jsonb(semesters), Jsonb(completed or [])),
+        )
+    return plan_id
+
+
+def get_plan(plan_id: str) -> dict[str, Any] | None:
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT semesters, completed FROM saved_plans WHERE id = %s", (plan_id,))
+        row = cur.fetchone()
+    return {"semesters": row[0], "completed": row[1]} if row else None
