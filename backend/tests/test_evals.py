@@ -33,3 +33,24 @@ def test_run_reports_accuracy_over_all_cases(tmp_path):
 
 def test_run_with_no_cases():
     assert evals.run([], lambda q: "")["accuracy"] is None
+
+
+def test_record_appends_accuracy_per_college(tmp_path):
+    cases = [
+        {"question": "a", "college": "CSE", "expect": ["CSCI 2011"]},
+        {"question": "b", "college": "CSE", "expect": ["CSCI 4041"]},
+        {"question": "c", "college": "CLA", "expect": ["PSY 1001"]},
+        {"question": "d", "expect": []},
+    ]
+    answers = {"a": "CSCI 2011", "b": "nothing", "c": "PSY 1001", "d": ""}
+    report = evals.run(cases, answers.__getitem__)
+    path = tmp_path / "evals" / "history.jsonl"
+    now = evals.datetime(2027, 1, 1, tzinfo=evals.timezone.utc)
+
+    evals.record(report, path, now)
+    evals.record(report, path, now)
+
+    lines = [json.loads(line) for line in path.read_text().splitlines()]
+    assert len(lines) == 2
+    assert lines[0] == {"at": "2027-01-01T00:00:00+00:00", "passed": 3, "total": 4, "accuracy": 0.75,
+                        "by_college": {"CLA": 1.0, "CSE": 0.5, "unknown": 1.0}}

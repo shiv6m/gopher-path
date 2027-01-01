@@ -6,12 +6,15 @@ A case passes when the answer names every course in `expect` and none in `reject
 
 Usage:
     OPENAI_API_KEY=... python -m gopher_path.evals evals/cases.jsonl
+    OPENAI_API_KEY=... python -m gopher_path.evals evals/cases.jsonl --history evals/history.jsonl
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -48,9 +51,28 @@ def run(cases: list[dict[str, Any]], ask: Ask = ask_agent) -> dict[str, Any]:
             "accuracy": passed / len(results) if results else None, "results": results}
 
 
+def by_college(results: list[dict[str, Any]]) -> dict[str, float]:
+    tally: dict[str, list[bool]] = defaultdict(list)
+    for r in results:
+        tally[r["college"] or "unknown"].append(r["passed"])
+    return {college: sum(p) / len(p) for college, p in sorted(tally.items())}
+
+
+def record(report: dict[str, Any], path: Path, now: datetime | None = None) -> dict[str, Any]:
+    """Append one line of accuracy numbers to a JSONL history, to track them over time."""
+    entry = {"at": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
+             "passed": report["passed"], "total": report["total"], "accuracy": report["accuracy"],
+             "by_college": by_college(report["results"])}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+    return entry
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cases", type=Path, help="JSONL file of eval cases")
+    ap.add_argument("--history", type=Path, help="append this run's accuracy to a JSONL history")
     args = ap.parse_args()
 
     report = run(load_cases(args.cases))
@@ -62,6 +84,10 @@ def main() -> None:
         print("no cases")
         return
     print(f"{report['passed']}/{report['total']} passed ({report['accuracy']:.1%})")
+    for college, accuracy in by_college(report["results"]).items():
+        print(f"  {college}: {accuracy:.1%}")
+    if args.history:
+        record(report, args.history)
 
 
 if __name__ == "__main__":
