@@ -56,6 +56,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
 ## Week 7: Evals
 - [ ] 50+ real advising questions across colleges with known answers
   - [x] `python -m gopher_path.evals cases.jsonl` runs each question through the agent; a case passes when the answer names every `expect` course and no `reject` course
+  - [x] A malformed case (no question, `expect`/`reject` not a list of course codes, bad JSON) stops the run with its file and line number
 - [ ] CI runs evals on every PR; track accuracy over time
   - [x] `--history FILE` appends each run's overall and per-college accuracy to a JSONL history
   - [x] `--min-accuracy 0.8` exits 1 when accuracy falls below the threshold (or there are no cases), so CI can gate on it

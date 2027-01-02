@@ -24,9 +24,37 @@ from . import agent
 Ask = Callable[[str], str]
 
 
+def check_case(case: Any) -> str | None:
+    """Why a case is malformed, or None when it is fine."""
+    if not isinstance(case, dict):
+        return "not a JSON object"
+    if not isinstance(case.get("question"), str) or not case["question"].strip():
+        return "needs a non-empty \"question\""
+    for key in ("expect", "reject"):
+        codes = case.get(key, [])
+        if not isinstance(codes, list):
+            return f"\"{key}\" must be a list"
+        bad = [c for c in codes if not isinstance(c, str) or mentioned_codes(c) != {c}]
+        if bad:
+            return f"\"{key}\" has entries that are not course codes like \"CSCI 2011\": {bad}"
+    return None
+
+
 def load_cases(path: Path) -> list[dict[str, Any]]:
+    """Read a JSONL cases file, failing on the first malformed line so typos never score as misses."""
+    cases = []
     with path.open() as f:
-        return [json.loads(line) for line in f if line.strip()]
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                case = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{path}:{n}: invalid JSON: {e.msg}") from None
+            if problem := check_case(case):
+                raise ValueError(f"{path}:{n}: {problem}")
+            cases.append(case)
+    return cases
 
 
 def mentioned_codes(answer: str) -> set[str]:
@@ -83,7 +111,11 @@ def main() -> None:
                     help="exit with status 1 when accuracy is below this (0-1), for CI")
     args = ap.parse_args()
 
-    report = run(load_cases(args.cases))
+    try:
+        cases = load_cases(args.cases)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
+    report = run(cases)
     for r in report["results"]:
         if not r["passed"]:
             print(f"FAIL [{r['college']}] {r['question']}\n"

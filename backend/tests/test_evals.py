@@ -77,3 +77,18 @@ def test_main_exits_nonzero_under_min_accuracy(tmp_path, monkeypatch):
 
     monkeypatch.setattr("sys.argv", ["evals", str(path), "--min-accuracy", "0"])
     evals.main()
+
+
+@pytest.mark.parametrize("line, problem", [
+    ('{"expect": ["CSCI 2011"]}', "non-empty \"question\""),
+    ('{"question": "q", "expect": "CSCI 2011"}', "must be a list"),
+    ('{"question": "q", "expect": ["CSCI2011"]}', "not course codes"),
+    ('{"question": "q", "reject": ["csci 1933"]}', "not course codes"),
+    ('["q"]', "not a JSON object"),
+    ('{"question": "q",', "invalid JSON"),
+])
+def test_load_cases_names_the_bad_line(tmp_path, line, problem):
+    path = tmp_path / "cases.jsonl"
+    path.write_text(json.dumps({"question": "ok", "expect": ["PSY 3001W"]}) + "\n\n" + line + "\n")
+    with pytest.raises(ValueError, match=f"cases.jsonl:3: .*{problem}"):
+        evals.load_cases(path)
