@@ -17,6 +17,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] A clause after "; or" is an alternative to everything before it ("A, B; or C")
   - [x] Repeated groups and groups that contain another group are dropped
 - [ ] Programs crawler: majors and minors for every college → `programs.requirements`
+  - [x] `scraper.programs.parse_program_page()` reads name, kind (major/minor/certificate), college and each requirement's courses and "Take N courses/credits" rule (built on a hand-made sample; check against a real program page)
 
 ## Week 3–4: Agent
 - [x] Embeddings for course descriptions in pgvector, plus hybrid search (keyword + vector)
