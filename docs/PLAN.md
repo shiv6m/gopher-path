@@ -58,6 +58,7 @@ Goal: real users from every Twin Cities college before fall 2027 registration op
   - [x] `python -m gopher_path.evals cases.jsonl` runs each question through the agent; a case passes when the answer names every `expect` course and no `reject` course
   - [x] A malformed case (no question, `expect`/`reject` not a list of course codes, bad JSON) stops the run with its file and line number
 - [ ] CI runs evals on every PR; track accuracy over time
+  - [x] `.github/workflows/ci.yml` runs the backend tests on every PR and push to main (evals step still to add: needs a cases file, a loaded database and `OPENAI_API_KEY`)
   - [x] `--history FILE` appends each run's overall and per-college accuracy to a JSONL history
   - [x] `--min-accuracy 0.8` exits 1 when accuracy falls below the threshold (or there are no cases), so CI can gate on it
 
